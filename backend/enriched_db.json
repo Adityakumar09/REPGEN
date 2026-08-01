@@ -80,27 +80,28 @@
   "pswd change in plain text": {
     "title": "pswd change in plain text",
     "suggested_titles": [
-      "Cleartext Password Transmission in User Profile Request",
-      "Sensitive Credential Exposure in Unencrypted Request Parameters"
+      "Cleartext Transmission of Credentials in Password Change Functionality",
+      "Insecure Plaintext Password Transmission via HTTP Parameters"
     ],
-    "severity": "LOW",
-    "cvss_score": 3.1,
+    "severity": "HIGH",
+    "cvss_score": 7.5,
     "cwe_id": "CWE-319",
-    "description": "During security testing, it was identified that the password update functionality transmits the current and new passwords in plain text within the HTTP POST request payload. If web application server logs or intermediate proxies log full HTTP request bodies, sensitive credentials may be recorded and exposed to unauthorized personnel.",
+    "description": "During the security audit, it was identified that the password update mechanism processes both current and new passwords in plain text within the HTTP request payload parameters (`current_pass`, `pass[pass1]`, and `pass[pass2]`). When passwords are submitted without transport-layer protection or proper payload masking/obfuscation, exposed request logs, network proxies, or internal server logs can capture and leak sensitive user credentials.",
     "impact": [
-      "Sensitive user credentials may be logged in application, server, or proxy logs.",
-      "Potential risk of password compromise if network monitoring or log management systems are compromised."
+      "Interception or leakage of active user credentials through proxy, gateway, or application logs.",
+      "Increased risk of account takeover if network traffic or log repositories are monitored by unauthorized entities.",
+      "Violation of compliance standards regarding the secure handling of sensitive authentication data."
     ],
     "recommendation": [
-      "Enforce Strict Transport Security (HSTS) across all endpoints to ensure encryption in transit.",
-      "Ensure sensitive parameters such as passwords are redacted or excluded from web server and proxy logs.",
-      "Implement payload masking or hashing prior to transmission if transport-layer logging risks exist."
+      "Ensure end-to-end TLS encryption is strictly enforced and prevent sensitive parameters from being recorded in server or proxy logs.",
+      "Implement proper request masking and secure credential handling practices across all account management endpoints.",
+      "Sanitize and filter sensitive parameters (such as passwords) from being logged at any network or application tier."
     ],
     "affected_endpoints": [
-      "https://spa.uatdemosl-04.rvsolutions.in/en/user/1/edit"
+      "https://spa.uatdemos1-04.rvsolutions.in/en/user/1/edit"
     ],
     "poc_captions": [
-      "The HTTP request intercepted in Burp Suite reveals the user's current password ('Planspa@001') and new password ('123qwe') transmitted in plain text, posing a risk of credential exposure if request bodies are logged."
+      "Burp Suite HTTP request capture demonstrating 'current_pass' and new password parameters transmitted in plain text within the form data."
     ]
   },
   "IDOR": {
@@ -268,6 +269,202 @@
       "Selecting the 'Edit' tab to open the node content management interface.",
       "Locating the 'Add a new file' upload field under the Banner Image section.",
       "Uploading the file and submitting the page updates to execute the upload process."
+    ]
+  },
+  "weak cipher suites detected": {
+    "title": "weak cipher suites detected",
+    "suggested_titles": [
+      "Use of Weak Cryptographic Cipher Suites in TLS Configuration",
+      "Deprecated and Weak TLS 1.2 Cipher Suites Enabled"
+    ],
+    "severity": "MEDIUM",
+    "cvss_score": 5.3,
+    "cwe_id": "CWE-327",
+    "description": "The target web application server is configured to accept legacy and weak TLS 1.2 cipher suites. The audit identified enabled ciphers utilizing Cipher Block Chaining (CBC) mode, static RSA key exchanges without Perfect Forward Secrecy (PFS), and obsolete encryption algorithms such as 3DES. Allowing these cipher suites exposes encrypted traffic to potential decryption attacks (e.g., Sweet32, Lucky13) and weakens overall transport layer security.",
+    "impact": [
+      "Interception and decryption of sensitive client-server communication by a Man-in-the-Middle (MitM) adversary.",
+      "Loss of Perfect Forward Secrecy (PFS), enabling retroactive decryption of captured session traffic if private keys are compromised.",
+      "Non-compliance with security standards such as PCI-DSS, NIST guidelines, and industry best practices."
+    ],
+    "recommendation": [
+      "Disable support for legacy cipher suites, including 3DES, static RSA key exchanges, and CBC-mode ciphers.",
+      "Enforce modern AEAD-based ciphers (such as AES-GCM) coupled with ECDHE key exchange mechanisms.",
+      "Apply Mozilla's recommended Intermediate or Modern TLS server configuration standards."
+    ],
+    "affected_endpoints": [
+      "https://target-app.com:443"
+    ],
+    "poc_captions": [
+      "TLS scan results demonstrating multiple enabled weak cipher suites, including CBC-mode and 3DES ciphers."
+    ]
+  },
+  "Missing security headers": {
+    "title": "Missing security headers",
+    "suggested_titles": [
+      "Insecure HTTP Response Security Headers Configuration",
+      "Absence of Essential HTTP Defense-in-Depth Security Headers"
+    ],
+    "severity": "LOW",
+    "cvss_score": 4.3,
+    "cwe_id": "CWE-693",
+    "description": "Analysis of the web application's HTTP response headers revealed missing and improperly configured security headers on the server response. Specifically, key headers such as Permissions-Policy are absent, the Content-Security-Policy (CSP) is weakly configured with permissive directives, and redundant duplicate headers (X-Frame-Options) are being transmitted. These headers provide crucial client-side controls that restrict unauthorized browser behavior and mitigate common web vulnerabilities.",
+    "impact": [
+      "Increases risk of client-side exploitation such as Cross-Site Scripting (XSS) due to permissive Content-Security-Policy rules.",
+      "Allows unauthorized access to browser APIs and hardware capabilities due to the absence of a Permissions-Policy header.",
+      "Can lead to inconsistent security enforcement across different web browsers caused by duplicate response headers."
+    ],
+    "recommendation": [
+      "Implement a comprehensive Content-Security-Policy (CSP) defining restrictive directives for default-src, script-src, and object-src.",
+      "Configure the Permissions-Policy header to explicitly disable unused browser features (e.g., geolocation, camera, microphone).",
+      "Clean up web server header configuration to ensure headers like X-Frame-Options are defined uniquely without duplication."
+    ],
+    "affected_endpoints": [
+      "/Account/Login"
+    ],
+    "poc_captions": [
+      "HTTP response for /Account/Login highlighting missing Permissions-Policy, weak CSP, and duplicate X-Frame-Options headers."
+    ]
+  },
+  "misconfigured CSP": {
+    "title": "misconfigured CSP",
+    "suggested_titles": [
+      "Weak Content Security Policy (CSP) Implementation",
+      "Insecure Content Security Policy Header Configuration"
+    ],
+    "severity": "LOW",
+    "cvss_score": 3.9,
+    "cwe_id": "CWE-693",
+    "description": "The web application implements an insecurely configured Content Security Policy (CSP) header on the login endpoint. The policy (`style-src 'self' 'unsafe-inline' *;`) relies on overly permissive directives such as wildcard sources (`*`) and `'unsafe-inline'`, while omitting fallback directives like `default-src` and explicit protections like `script-src`.",
+    "impact": [
+      "Allows loading and rendering of stylesheet resources from arbitrary external sources.",
+      "Fails to provide effective defense-in-depth against client-side script injection (XSS) and content spoofing.",
+      "Enables attackers to bypass intended browser security boundaries."
+    ],
+    "recommendation": [
+      "Define a restrictive `default-src 'self'` directive to act as a secure baseline fallback.",
+      "Remove `'unsafe-inline'` and wildcard (`*`) sources from CSP directives.",
+      "Implement strict `script-src` and `object-src` directives utilizing cryptographically strong nonces or hashes."
+    ],
+    "affected_endpoints": [
+      "https://bhadrawati.itsswm.com/Account/Login"
+    ],
+    "poc_captions": [
+      "HTTP response header showing an overly permissive Content-Security-Policy header containing 'unsafe-inline' and wildcard directives."
+    ]
+  },
+  "username and password in plain text": {
+    "title": "username and password in plain text",
+    "suggested_titles": [
+      "Cleartext Transmission of Sensitive Credentials",
+      "Insufficient Protection of Transmitted Credentials"
+    ],
+    "severity": "HIGH",
+    "cvss_score": 7.5,
+    "cwe_id": "CWE-319",
+    "description": "During the security assessment, user login credentials (email address and password) were observed being transmitted in unencrypted or clearly legible plain text within the HTTP request body. An attacker capable of intercepting network communications (e.g., via a Man-in-the-Middle attack or rogue wireless access point) can easily extract these credentials and gain unauthorized access to the application.",
+    "impact": [
+      "Interception of login credentials by local or network-level eavesdroppers.",
+      "Complete compromise of user and administrative accounts resulting in unauthorized data access."
+    ],
+    "recommendation": [
+      "Ensure all login endpoints enforce secure connections exclusively over TLS/HTTPS.",
+      "Implement HTTP Strict Transport Security (HSTS) to prevent SSL stripping and downgrade attacks.",
+      "Avoid logging or storing plain text credentials in intermediate proxy logs or application servers."
+    ],
+    "affected_endpoints": [
+      "https://example.com/Account/Login"
+    ],
+    "poc_captions": [
+      "Login form depicting administrative credentials entered prior to submission.",
+      "Intercepted HTTP POST request body demonstrating cleartext credential parameters."
+    ]
+  },
+  "Server version disclosure": {
+    "title": "Server version disclosure",
+    "suggested_titles": [
+      "Web Server Software Banner Grabbing",
+      "Operating System and Service Version Information Disclosure"
+    ],
+    "severity": "LOW",
+    "cvss_score": 5.3,
+    "cwe_id": "CWE-200",
+    "description": "The target server reveals specific version information regarding the installed web server software (Microsoft IIS 10.0, Microsoft HTTPAPI 2.0) and operating system details (Windows Server 2016 Build 14393). Disclosing exact version numbers assists malicious actors in identifying known public exploits and targeted attack vectors associated with these software builds.",
+    "impact": [
+      "Facilitates precise reconnaissance by allowing attackers to match disclosed versions against known CVE databases.",
+      "Increases exposure to automated exploitation tools designed to target specific server builds."
+    ],
+    "recommendation": [
+      "Configure IIS to remove or obscure the 'Server' response header using URL Rewrite rules or custom web configuration.",
+      "Disable or obfuscate detailed banner information on network services across the operating system."
+    ],
+    "affected_endpoints": [
+      "http://202.65.157.253:80",
+      "http://202.65.157.253:84",
+      "http://202.65.157.253:85",
+      "rdp://202.65.157.253:3389"
+    ],
+    "poc_captions": [
+      "Nmap port scan output identifying exact server software versions (Microsoft IIS httpd 10.0 and HTTPAPI 2.0) across open HTTP services.",
+      "NetExec enumeration revealing exact underlying OS build details (Windows 10 / Windows Server 2016 Build 14393) via RDP."
+    ]
+  },
+  "multiple ports open": {
+    "title": "multiple ports open",
+    "suggested_titles": [
+      "Unnecessary Open Ports and Exposed Network Services",
+      "Excessive Exposure of Infrastructure Ports and Administrative Services"
+    ],
+    "severity": "MEDIUM",
+    "cvss_score": 5.3,
+    "cwe_id": "CWE-668",
+    "description": "An Nmap port scan revealed that the target host exposes a large number of unnecessary network ports and services directly to the public internet. Exposed services include FTP, DNS, multiple IIS HTTP instances, Remote Desktop Protocol (RDP - Port 3389), Windows RPC, and WinRM (Port 5985). Exposing unneeded services broadens the attack surface and significantly increases the risk of unauthorized access or exploitation.",
+    "impact": [
+      "Expands the external attack surface, exposing critical infrastructure services to brute-force attacks and exploitation.",
+      "Allows remote attackers to conduct service fingerprinting and leverage known vulnerabilities in exposed services.",
+      "Exposes administrative management interfaces (RDP, WinRM) directly to the public internet."
+    ],
+    "recommendation": [
+      "Implement strict firewall rules to filter incoming traffic and allow public access only to necessary ports (e.g., HTTP/HTTPS).",
+      "Restrict administrative interfaces such as RDP (Port 3389) and WinRM (Port 5985) so they are accessible only via a secure VPN or trusted IP whitelist.",
+      "Disable or unbind any unnecessary background services and perform periodic network port audits."
+    ],
+    "affected_endpoints": [
+      "202.65.157.253",
+      "bhadrawati.ictswm.com"
+    ],
+    "poc_captions": [
+      "Nmap scan output revealing multiple open network ports and services exposed on target bhadrawati.ictswm.com."
+    ]
+  },
+  "no rate limit on add employee feature": {
+    "title": "no rate limit on add employee feature",
+    "suggested_titles": [
+      "Lack of Rate Limiting on Employee Registration Endpoint",
+      "Absence of Request Throttling on Add Employee Functionality"
+    ],
+    "severity": "MEDIUM",
+    "cvss_score": 5.3,
+    "cwe_id": "CWE-799",
+    "description": "The application does not implement rate limiting or request throttling on the employee addition endpoint. An attacker can repeatedly send automated POST requests to create large numbers of unwanted employee entries rapidly without triggering any defensive mechanisms or temporary IP/account lockouts.",
+    "impact": [
+      "Database bloat and potential denial of service due to rapid storage consumption.",
+      "Degradation of application performance and corruption of operational data integrity."
+    ],
+    "recommendation": [
+      "Implement server-side rate limiting on creation endpoints based on user session and IP address.",
+      "Integrate a CAPTCHA mechanism on administrative form submissions to prevent automated requests.",
+      "Enforce strict server-side validation and uniqueness checks on key user input fields."
+    ],
+    "affected_endpoints": [
+      "https://bhadrawati.ictswm.com/Street/StreetEmployee/AddEmployeeDetails"
+    ],
+    "poc_captions": [
+      "Navigating to the Employee Registration page to view existing entries and total record count.",
+      "Filling out the Add Employee form fields with initial test details prior to submission.",
+      "Capturing the HTTP POST request in Burp Suite Proxy and forwarding it to the Intruder module.",
+      "Setting up payload configurations and defining the numerical iteration range in Burp Intruder.",
+      "Executing the attack and observing consecutive 302 HTTP response codes for automated submissions.",
+      "Verifying the application UI to confirm the mass creation of duplicate employee entries."
     ]
   }
 }

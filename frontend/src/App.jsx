@@ -4,6 +4,9 @@ import { generateWordReport } from './utils/reportGenerator';
 import { Upload, FileType, ShieldAlert, Link as LinkIcon, Terminal, Sparkles, Activity, TableProperties, RefreshCw, Layers, Edit3, Download } from 'lucide-react';
 import './App.css';
 
+// Priority map for sorting vulnerabilities
+const SEVERITY_RANK = { "CRITICAL": 5, "HIGH": 4, "MEDIUM": 3, "LOW": 2, "INFORMATIONAL": 1, "PENDING": 0 };
+
 function App() {
   const [file, setFile] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -14,25 +17,58 @@ function App() {
   const [activeFinding, setActiveFinding] = useState(null);
   const [viewMode, setViewMode] = useState('summary'); 
 
+  // --- Utility Functions ---
   const cleanXmlText = (xmlString) => {
-    if (!xmlString) return '';
-    let text = xmlString.replace(/<[^>]+>/g, ''); 
-    text = text.replace(/&gt;/g, '>').replace(/&lt;/g, '<').replace(/&amp;/g, '&');
-    return text.trim();
+    try {
+      if (!xmlString) return '';
+      let text = xmlString.replace(/<[^>]+>/g, ''); 
+      return text.replace(/&gt;/g, '>').replace(/&lt;/g, '<').replace(/&amp;/g, '&').trim();
+    } catch (e) {
+      console.error("XML Parsing Error", e);
+      return "Error parsing content.";
+    }
   };
 
   const extractUrls = (text) => {
-    const urlRegex = /(https?:\/\/[^\s]+)/g;
-    const matches = text.match(urlRegex);
-    return matches ? [...new Set(matches)] : [];
+    try {
+      const urlRegex = /(https?:\/\/[^\s]+)/g;
+      const matches = text.match(urlRegex);
+      return matches ? [...new Set(matches)] : [];
+    } catch (e) {
+      return [];
+    }
   };
 
+  // --- Dynamic Sorting Engine (High to Low) ---
+  const sortedFindings = useMemo(() => {
+    if (!findings) return null;
+    return [...findings].sort((a, b) => {
+      const rankA = a.ai_data ? SEVERITY_RANK[a.ai_data.severity] || 0 : 0;
+      const rankB = b.ai_data ? SEVERITY_RANK[b.ai_data.severity] || 0 : 0;
+      return rankB - rankA;
+    });
+  }, [findings]);
+
+  const processedFinding = useMemo(() => {
+    if (!activeFinding) return null;
+    return { 
+      ...activeFinding, 
+      cleanText: cleanXmlText(activeFinding.content), 
+      endpoints: extractUrls(cleanXmlText(activeFinding.content)) 
+    };
+  }, [activeFinding]);
+
+  // --- Event Handlers ---
   const handleFileChange = (e) => {
-    const selectedFile = e.target.files[0];
-    if (selectedFile && selectedFile.name.endsWith('.ctb')) {
-      setFile(selectedFile);
-    } else {
-      alert('Please select a valid .ctb file.');
+    try {
+      const selectedFile = e.target.files[0];
+      if (selectedFile && selectedFile.name.endsWith('.ctb')) {
+        setFile(selectedFile);
+      } else {
+        alert('Please select a valid .ctb file.');
+      }
+    } catch (err) {
+      console.error("File selection error", err);
     }
   };
 
@@ -46,7 +82,7 @@ function App() {
       setFindings(response.data.data);
       setViewMode('summary');
     } catch (err) {
-      alert('Failed to connect to the server.');
+      alert(err.response?.data?.error || 'Failed to connect to the backend server.');
     } finally {
       setLoading(false);
     }
@@ -75,7 +111,8 @@ function App() {
         return updated;
       });
     } catch (err) {
-      alert("AI Analysis failed.");
+      alert("AI Analysis failed. Check the server logs for quota limits.");
+      console.error(err);
     } finally {
       setEnriching(false);
     }
@@ -83,15 +120,28 @@ function App() {
 
   const handleBulkEnrich = async () => {
     setBulkEnriching(true);
-    const unEnriched = findings.filter(f => !f.ai_data);
-    
-    for (let i = 0; i < unEnriched.length; i++) {
-      await handleEnrichSingle(unEnriched[i]);
-      if (i < unEnriched.length - 1) {
-        await new Promise(resolve => setTimeout(resolve, 4000));
+    try {
+      const unEnriched = findings.filter(f => !f.ai_data);
+      for (let i = 0; i < unEnriched.length; i++) {
+        await handleEnrichSingle(unEnriched[i]);
+        if (i < unEnriched.length - 1) {
+          await new Promise(resolve => setTimeout(resolve, 4000));
+        }
       }
+    } catch (err) {
+      alert("Bulk enrichment encountered an error.");
+    } finally {
+      setBulkEnriching(false);
     }
-    setBulkEnriching(false);
+  };
+
+  const triggerExport = async () => {
+    try {
+      await generateWordReport(sortedFindings);
+    } catch (error) {
+      alert("Failed to generate Word document. See console for details.");
+      console.error(error);
+    }
   };
 
   const openDetailView = (finding) => {
@@ -99,15 +149,7 @@ function App() {
     setViewMode('detail');
   };
 
-  const processedFinding = useMemo(() => {
-    if (!activeFinding) return null;
-    return { 
-      ...activeFinding, 
-      cleanText: cleanXmlText(activeFinding.content), 
-      endpoints: extractUrls(cleanXmlText(activeFinding.content)) 
-    };
-  }, [activeFinding]);
-
+  // --- Render ---
   if (!findings) {
     return (
       <div style={{ minHeight: '100vh', width: '100vw', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -138,7 +180,7 @@ function App() {
         </div>
         <div style={{ flex: 1, overflowY: 'auto', marginTop: '1rem' }}>
           <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-            {findings.map(finding => (
+            {sortedFindings.map(finding => (
               <li key={finding.node_id} onClick={() => openDetailView(finding)} style={{ padding: '0.8rem 1rem', borderRadius: '10px', cursor: 'pointer', marginBottom: '0.5rem', background: activeFinding?.node_id === finding.node_id && viewMode === 'detail' ? 'rgba(49, 130, 206, 0.15)' : 'transparent' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                   <ShieldAlert size={16} color={finding.ai_data ? '#38a169' : '#d69e2e'} />
@@ -154,14 +196,14 @@ function App() {
       <div className="main-panel">
         {viewMode === 'summary' && (
           <div className="neu-card" style={{ maxWidth: '1200px', margin: '0 auto' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
               <h2 style={{ margin: 0 }}>Summary of Key Findings</h2>
-              <div style={{ display: 'flex', gap: '1rem' }}>
+              <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
                 <button onClick={handleBulkEnrich} disabled={bulkEnriching} className="neu-btn">
                   {bulkEnriching ? <RefreshCw size={16} className="animate-spin" /> : <Layers size={16} />}
                   {bulkEnriching ? 'Enriching...' : 'Bulk Enrich All'}
                 </button>
-                <button onClick={() => generateWordReport(findings)} disabled={!findings.some(f => f.ai_data)} className="neu-btn neu-btn-primary">
+                <button onClick={triggerExport} disabled={!findings.some(f => f.ai_data)} className="neu-btn neu-btn-primary">
                   <Download size={16} /> Download .docx Report
                 </button>
               </div>
@@ -180,7 +222,7 @@ function App() {
                   </tr>
                 </thead>
                 <tbody>
-                  {findings.map((finding, idx) => (
+                  {sortedFindings.map((finding, idx) => (
                     <tr key={finding.node_id} onClick={() => openDetailView(finding)} style={{ cursor: 'pointer' }}>
                       <td style={{ textAlign: 'center' }}>{idx + 1}.</td>
                       <td style={{ fontWeight: '600' }}>{finding.ai_data ? finding.ai_data.title : finding.title}</td>
@@ -198,7 +240,7 @@ function App() {
 
         {viewMode === 'detail' && processedFinding && (
           <div className="neu-card" style={{ maxWidth: '1000px', margin: '0 auto' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '2rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '2rem', flexWrap: 'wrap', gap: '1rem' }}>
               <div>
                 <h1 style={{ margin: 0, fontSize: '2rem' }}>{processedFinding.ai_data ? processedFinding.ai_data.title : processedFinding.title}</h1>
                 {processedFinding.ai_data?.suggested_titles && (
