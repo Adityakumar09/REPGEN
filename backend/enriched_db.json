@@ -238,5 +238,36 @@
     "poc_captions": [
       "The HTTP response header inspection demonstrates a CSP containing 'unsafe-inline' and 'unsafe-eval' directives, proving that the policy fails to properly restrict unauthorized JavaScript execution."
     ]
+  },
+  "File Upload": {
+    "title": "File Upload",
+    "suggested_titles": [
+      "Unrestricted File Upload Vulnerability",
+      "Arbitrary File Upload via CMS Banner Settings"
+    ],
+    "severity": "HIGH",
+    "cvss_score": 7.2,
+    "cwe_id": "CWE-434",
+    "description": "The application contains a file upload functionality within the page editing interface (e.g., node content editor) allowing users to upload media files. If server-side validation relies solely on client-side controls or weak file extension checks, attackers could upload malicious scripts (e.g., web shells) to execute arbitrary code on the server.",
+    "impact": [
+      "Remote Code Execution (RCE) on the underlying application server if executable scripts are accepted.",
+      "Defacement of website content and media assets stored on the web server.",
+      "Unauthorized server file system access leading to data breach or system compromise."
+    ],
+    "recommendation": [
+      "Implement strict server-side file extension and MIME-type validation against a granular whitelist.",
+      "Rename uploaded files randomly and store them outside the public web root directory.",
+      "Disable execution permissions on upload directories (e.g., using 'noexec' flags or web server execution restriction rules)."
+    ],
+    "affected_endpoints": [
+      "https://spa.uatdemosl-04.rvsolutions.in/en/node/71/edit",
+      "https://spa.uatdemosl-04.rvsolutions.in/en/vision-and-mission"
+    ],
+    "poc_captions": [
+      "Navigating to the target page via the main navigation menu.",
+      "Selecting the 'Edit' tab to open the node content management interface.",
+      "Locating the 'Add a new file' upload field under the Banner Image section.",
+      "Uploading the file and submitting the page updates to execute the upload process."
+    ]
   }
 }
