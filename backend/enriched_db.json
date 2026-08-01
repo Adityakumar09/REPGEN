@@ -1,0 +1,242 @@
+{
+  "Broken Authentication closed": {
+    "title": "Broken Authentication closed",
+    "suggested_titles": [
+      "Verification of Authentication Controls Across API Endpoints",
+      "Authentication Requirement Enforcement Confirmed"
+    ],
+    "severity": "INFORMATIONAL",
+    "cvss_score": 0,
+    "cwe_id": "CWE-306",
+    "description": "Testing was conducted to verify authentication mechanisms on sensitive API endpoints. Requests made without valid authorization tokens were properly rejected by the application with HTTP 401 Unauthorized responses, confirming that access controls are effectively enforced.",
+    "impact": [
+      "Unauthenticated attackers are prevented from accessing protected API functions or sensitive data.",
+      "The application maintains robust access boundaries for backend resources."
+    ],
+    "recommendation": [
+      "Maintain mandatory authentication token validation on all existing and future API routes.",
+      "Conduct regular security assessments to ensure newly added endpoints strictly enforce authentication."
+    ],
+    "affected_endpoints": [
+      "https://uat-dgll-backend.kreate-cloud.in/api/ApprovalRequest/GetById",
+      "https://uat-dgll-backend.kreate-cloud.in/api/Auth/users"
+    ],
+    "poc_captions": [
+      "Unauthenticated requests sent to the backend endpoints successfully trigger HTTP 401 Unauthorized responses, confirming authentication is active."
+    ]
+  },
+  "Vulnerable outdated components": {
+    "title": "Vulnerable outdated components",
+    "suggested_titles": [
+      "Use of Outdated Third-Party JavaScript Library",
+      "Known Vulnerabilities Identified in Underscore.js Component"
+    ],
+    "severity": "MEDIUM",
+    "cvss_score": 5.3,
+    "cwe_id": "CWE-1104",
+    "description": "The application utilizes an outdated version of the Underscore.js library (version 1.13.7), which contains known vulnerabilities leading to client-side Denial of Service via stack overflow through unbounded recursion.",
+    "impact": [
+      "Potential client-side browser freezing or crashes when handling deeply nested data structures.",
+      "Degraded application availability and negative end-user experience."
+    ],
+    "recommendation": [
+      "Upgrade the Underscore.js library to the latest patched version.",
+      "Implement automated software composition analysis (SCA) tools within the deployment pipeline."
+    ],
+    "affected_endpoints": [
+      "https://example.com/en/user/1"
+    ],
+    "poc_captions": [
+      "Automated scanning via Retire.js identified an outdated Underscore.js component carrying a high-severity Denial of Service finding. Updating this third-party library eliminates the associated recursion risk."
+    ]
+  },
+  "weak encryption": {
+    "title": "weak encryption",
+    "suggested_titles": [
+      "Use of Encoding Instead of Strong Encryption for Authentication Credentials",
+      "Insufficient Cryptographic Protection for Sensitive Data in Transit"
+    ],
+    "severity": "LOW",
+    "cvss_score": 3.8,
+    "cwe_id": "CWE-326",
+    "description": "During the security assessment, it was observed that the application relies on URL encoding rather than robust encryption mechanisms when transmitting user credentials during authentication. URL encoding is a data representation scheme, not a form of encryption, and offers no cryptographic security or confidentiality guarantees.",
+    "impact": [
+      "Sensitive user login credentials can be easily decoded back to plain text from captured HTTP requests.",
+      "Increased risk of credential exposure if requests are recorded in proxy logs, web server logs, or monitoring tools.",
+      "Violation of standard security practices requiring proper cryptographic protection for sensitive authentication parameters."
+    ],
+    "recommendation": [
+      "Ensure robust transport-layer encryption (TLS 1.2/1.3) is enforced for all endpoint communications.",
+      "Do not rely on encoding schemes (such as URL or Base64 encoding) as a mechanism for protecting sensitive data.",
+      "Implement proper payload encryption or secure channel controls to prevent plaintext password exposure in application logs."
+    ],
+    "affected_endpoints": [
+      "https://spa.uatdemos1-04.rvsolutions.in/user/login"
+    ],
+    "poc_captions": [
+      "The screenshots show the login POST request containing the password parameter and its trivial decoding back to plain text using Burp Suite Decoder, proving the lack of payload-level encryption and exposing credentials to business risk."
+    ]
+  },
+  "pswd change in plain text": {
+    "title": "pswd change in plain text",
+    "suggested_titles": [
+      "Cleartext Password Transmission in User Profile Request",
+      "Sensitive Credential Exposure in Unencrypted Request Parameters"
+    ],
+    "severity": "LOW",
+    "cvss_score": 3.1,
+    "cwe_id": "CWE-319",
+    "description": "During security testing, it was identified that the password update functionality transmits the current and new passwords in plain text within the HTTP POST request payload. If web application server logs or intermediate proxies log full HTTP request bodies, sensitive credentials may be recorded and exposed to unauthorized personnel.",
+    "impact": [
+      "Sensitive user credentials may be logged in application, server, or proxy logs.",
+      "Potential risk of password compromise if network monitoring or log management systems are compromised."
+    ],
+    "recommendation": [
+      "Enforce Strict Transport Security (HSTS) across all endpoints to ensure encryption in transit.",
+      "Ensure sensitive parameters such as passwords are redacted or excluded from web server and proxy logs.",
+      "Implement payload masking or hashing prior to transmission if transport-layer logging risks exist."
+    ],
+    "affected_endpoints": [
+      "https://spa.uatdemosl-04.rvsolutions.in/en/user/1/edit"
+    ],
+    "poc_captions": [
+      "The HTTP request intercepted in Burp Suite reveals the user's current password ('Planspa@001') and new password ('123qwe') transmitted in plain text, posing a risk of credential exposure if request bodies are logged."
+    ]
+  },
+  "IDOR": {
+    "title": "IDOR",
+    "suggested_titles": [
+      "Insecure Direct Object Reference (IDOR) in User Profile Edit Endpoint",
+      "Broken Object-Level Authorization (BOLA) Leading to User Account Data Exposure"
+    ],
+    "severity": "HIGH",
+    "cvss_score": 8.1,
+    "cwe_id": "CWE-639",
+    "description": "An Insecure Direct Object Reference (IDOR) vulnerability exists in the web application's user profile edit interface. By altering the sequential user identifier within the URL path (from `/user/1/edit` to `/user/2/edit`), an authenticated user can view and edit profile details, including email addresses and usernames, belonging to other registered accounts without proper server-side authorization enforcement.",
+    "impact": [
+      "Unauthorized viewing of sensitive personal data including user email addresses and account usernames.",
+      "Potential unauthorized modification of third-party account details.",
+      "Increased risk of targeted account takeover and privilege escalation."
+    ],
+    "recommendation": [
+      "Enforce strict server-side access controls verifying user authorization before returning object resources.",
+      "Replace sequential numeric identifiers in endpoints with non-sequential, random identifiers such as UUIDv4.",
+      "Ensure identity validation relies on secure server session state rather than user-controlled URL parameters."
+    ],
+    "affected_endpoints": [
+      "https://spa.uatdemosl-04.rvsolutions.in/en/user/1/edit",
+      "https://spa.uatdemosl-04.rvsolutions.in/en/user/2/edit"
+    ],
+    "poc_captions": [
+      "The screenshots demonstrate changing the user ID parameter in the URL from 1 to 2, successfully granting unauthorized access to another user's profile information. This confirms a broken access control vulnerability that exposes user data across account boundaries."
+    ]
+  },
+  "Cookie hijacking": {
+    "title": "Cookie hijacking",
+    "suggested_titles": [
+      "Session Hijacking via Stolen Session Cookie Reuse",
+      "Unauthorized Administrative Access via Active Session Token Reuse"
+    ],
+    "severity": "HIGH",
+    "cvss_score": 7.5,
+    "cwe_id": "CWE-287",
+    "description": "The web application fails to properly validate session integrity or bind active session cookies to client environment attributes. An attacker who gains access to an active session cookie (e.g., via network interception, local access, or browser storage) can import it into an unauthenticated browser session and bypass authentication entirely, gaining unauthorized administrative access.",
+    "impact": [
+      "Full unauthorized access to administrative accounts and functionality without legitimate credentials.",
+      "Potential compromise of sensitive user data, site configurations, and system content.",
+      "Ability for an attacker to perform unauthorized actions on behalf of the victim."
+    ],
+    "recommendation": [
+      "Bind session identifiers to specific client attributes such as IP address or User-Agent where appropriate.",
+      "Enforce session token regeneration upon privilege escalation and sensitive state changes.",
+      "Implement short idle timeout limits and ensure server-side session invalidation upon logout."
+    ],
+    "affected_endpoints": [
+      "https://spa.uatdemosl-04.rvsolutions.in/en/user/1",
+      "https://spa.uatdemosl-04.rvsolutions.in/user/login"
+    ],
+    "poc_captions": [
+      "An active administrator session cookie was exported using Cookie-Editor and imported into a separate unauthenticated browser window, allowing full administrative control without credentials."
+    ]
+  },
+  "Concurrent session": {
+    "title": "Concurrent session",
+    "suggested_titles": [
+      "Lack of Concurrent Session Control",
+      "Simultaneous Active User Sessions Permitted"
+    ],
+    "severity": "LOW",
+    "cvss_score": 3.1,
+    "cwe_id": "CWE-613",
+    "description": "The application allows a single account to establish multiple concurrent active sessions across different browsers or devices simultaneously without invalidating previous tokens. This indicates a missing restriction on simultaneous logins for user credentials.",
+    "impact": [
+      "Increases the risk of unauthorized access maintaining persistence alongside a legitimate user.",
+      "Prevents automatic revocation of compromised active sessions upon user re-authentication.",
+      "Impairs accountability and auditing when shared accounts are accessed simultaneously."
+    ],
+    "recommendation": [
+      "Implement session management logic to terminate or invalidate previous active sessions upon new successful logins.",
+      "Provide a user dashboard to view and manually revoke active sessions across devices.",
+      "Enforce explicit concurrent session limits per user account configuration."
+    ],
+    "affected_endpoints": [
+      "https://spa.uatdemosl-04.rvsolutions.in/en/user"
+    ],
+    "poc_captions": [
+      "The screenshot shows the administrative account logged into active sessions across two different web browsers simultaneously without invalidating either session."
+    ]
+  },
+  "Missing security Headers": {
+    "title": "Missing security Headers",
+    "suggested_titles": [
+      "Missing Cross-Origin Security Headers",
+      "Insecure HTTP Security Response Header Configuration"
+    ],
+    "severity": "LOW",
+    "cvss_score": 3.1,
+    "cwe_id": "CWE-693",
+    "description": "The web application was evaluated for standard HTTP security response headers using automated inspection tools. While several basic protections (such as HSTS, X-Frame-Options, and CSP) are present, the server fails to implement critical cross-origin protection headers, including Cross-Origin-Embedder-Policy (COEP), Cross-Origin-Resource-Policy (CORP), and Cross-Origin-Opener-Policy (COOP).",
+    "impact": [
+      "Increases susceptibility to cross-origin side-channel leaks such as Spectre attacks.",
+      "Allows unauthorized external domains to embed or read application resources within cross-origin contexts."
+    ],
+    "recommendation": [
+      "Configure 'Cross-Origin-Opener-Policy' header to 'same-origin'.",
+      "Configure 'Cross-Origin-Resource-Policy' header to 'same-origin' or 'same-site'.",
+      "Configure 'Cross-Origin-Embedder-Policy' header to 'require-corp'."
+    ],
+    "affected_endpoints": [
+      "https://spa.uatdemosl-04.rvsolutions.in"
+    ],
+    "poc_captions": [
+      "An HTTP header analysis using shcheck identified missing cross-origin headers (COEP, CORP, COOP) on the target domain. Configuring these headers enforces browser-level process isolation, safeguarding client-side session data."
+    ]
+  },
+  "MISCONFIGURED CSP": {
+    "title": "MISCONFIGURED CSP",
+    "suggested_titles": [
+      "Insecure Content Security Policy (CSP) Configuration",
+      "Content Security Policy Weakness via Unsafe Directives"
+    ],
+    "severity": "LOW",
+    "cvss_score": 3.8,
+    "cwe_id": "CWE-693",
+    "description": " The application implements a Content Security Policy (CSP) header; however, it includes unsafe directives such as 'unsafe-inline' and 'unsafe-eval' within the script-src directive. This significantly weakens the CSP policy by allowing the execution of inline JavaScript and dynamic code evaluation, defeating the primary defense-in-depth purpose of CSP against Cross-Site Scripting (XSS).",
+    "impact": [
+      "Reduces defense-in-depth protections against Cross-Site Scripting (XSS) attacks.",
+      "Allows execution of arbitrary inline scripts and dynamically evaluated scripts.",
+      "Increases risk of session compromise if an injection flaw is discovered elsewhere."
+    ],
+    "recommendation": [
+      "Remove 'unsafe-inline' and 'unsafe-eval' directives from the script-src policy.",
+      "Implement nonce-based or hash-based CSP headers for legitimately required inline scripts.",
+      "Restrict script locations to trusted explicitly defined domains or strict relative paths."
+    ],
+    "affected_endpoints": [
+      "https://spa.uatdemos1-04.rvsolutions.in/user/login"
+    ],
+    "poc_captions": [
+      "The HTTP response header inspection demonstrates a CSP containing 'unsafe-inline' and 'unsafe-eval' directives, proving that the policy fails to properly restrict unauthorized JavaScript execution."
+    ]
+  }
+}
